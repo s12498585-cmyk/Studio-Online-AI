@@ -142,6 +142,7 @@ async function requestArt(edit) {
     prompt,
     ratio: $("ratio").value,
   };
+  if (!edit) data.mode = $("imageMode").value;
   let copy;
   if (edit) {
     if (

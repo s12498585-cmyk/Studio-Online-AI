@@ -268,7 +268,7 @@ $("message").onsubmit = async (e) => {
     const match = q.match(/^(?:\/image|(?:generate|create|draw) (?:an? )?(?:picture|image)(?: of)?)\s+(.+)$/is);
     if (match) {
       const prompt = match[1].trim();
-      const { image } = await job({kind: "create", prompt, ratio: $("ratio").value}, $("status"));
+      const { image } = await job({kind: "create", prompt, mode: $("imageMode").value, ratio: $("ratio").value}, $("status"));
       const img = new Image();
       img.alt = prompt;
       img.src = "data:image/png;base64," + image;

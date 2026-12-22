@@ -29,7 +29,7 @@ def valid(d):
                     and isinstance(t['content'],str) and len(t['content'])<=2500 for t in h))
     if d.get('kind')=='edit':
         return isinstance(d.get('image'),str) and 0<len(d['image'])<4500000
-    return d.get('kind')=='create' and d.get('ratio') in ('1','0.75','1.5')
+    return d.get('kind')=='create' and d.get('mode','quality') in ('fast','quality') and d.get('ratio') in ('1','0.75','1.5')
 
 
 def worker(job,data):

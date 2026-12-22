@@ -113,7 +113,22 @@ def run(data):
             params['strength']=.5
         else:
             params['width'],params['height']={'1':(512,512),'0.75':(384,512),'1.5':(576,384)}[data['ratio']]
-        result=load('image')[int(kind=='edit')](**params)
+        pipe=load('image')[int(kind=='edit')]
+        if kind=='create' and data.get('mode')=='fast':
+            from diffusers import DPMSolverMultistepScheduler
+            params['width'],params['height']={'1':(320,320),'0.75':(240,320),'1.5':(384,256)}[data['ratio']]
+            params['num_inference_steps']=8
+            # The server runs one inference at a time. Restore the shared pipeline for edits and quality mode.
+            original=pipe.scheduler
+            try:
+                pipe.scheduler=DPMSolverMultistepScheduler.from_config(original.config,solver_order=2)
+                pipe.disable_attention_slicing()
+                result=pipe(**params)
+            finally:
+                pipe.scheduler=original
+                pipe.enable_attention_slicing()
+        else:
+            result=pipe(**params)
         buf=io.BytesIO()
         result.images[0].save(buf,format='PNG')
         return {'image':base64.b64encode(buf.getvalue()).decode()}
