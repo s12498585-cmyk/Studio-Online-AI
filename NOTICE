@@ -1,0 +1,11 @@
+Studio Online
+Original code, Mini weights and Mini training examples are provided under Apache-2.0. See LICENSE.
+
+External downloads retain their respective terms. The application does not redistribute their weights.
+Qwen2.5-0.5B-Instruct and Qwen2.5-1.5B-Instruct, Apache-2.0
+https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct
+https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
+Tiny-SD by Segmind, CreativeML Open RAIL-M with use restrictions
+https://huggingface.co/segmind/tiny-sd
+https://huggingface.co/spaces/CompVis/stable-diffusion-license
+Hugging Face Transformers and Diffusers, PyTorch, Caddy, Capacitor and other external dependencies are installed separately under their respective licenses.

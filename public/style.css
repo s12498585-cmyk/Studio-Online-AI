@@ -1,0 +1,401 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f5f1;
+  color: #22251f;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+header,
+.line,
+nav,
+strong,
+.wrap,
+#message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+.line {
+  justify-content: space-between;
+}
+header {
+  height: 78px;
+  padding: 0 5vw;
+  border-bottom: 1px solid #dfded8;
+}
+strong {
+  font-size: 20px;
+  letter-spacing: -0.9px;
+}
+nav {
+  padding: 4px;
+  background: #ebeae5;
+  border-radius: 15px;
+  gap: 2px;
+}
+button,
+select,
+textarea,
+.selectFile {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #deded6;
+  background: #fff;
+  border-radius: 12px;
+  padding: 11px 16px;
+  min-width: 0;
+}
+button,
+.selectFile {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  text-align: center;
+}
+button:hover,
+.selectFile:hover {
+  filter: brightness(0.96);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+header button,
+#clear {
+  background: none;
+  border-color: transparent;
+}
+button.chosen {
+  background: white;
+  box-shadow: 0 1px 4px #1111;
+}
+.primary {
+  color: white;
+  background: #2d4236;
+  border: none;
+}
+i {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  background: repeating-conic-gradient(
+    #d65e38 0 14deg,
+    transparent 14deg 30deg
+  );
+  border-radius: 50%;
+  position: relative;
+}
+i:before {
+  content: "";
+  position: absolute;
+  inset: 26%;
+  border-radius: 50%;
+  background: #d65e38;
+}
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 0 24px;
+}
+#chat {
+  margin: auto;
+  max-width: 810px;
+  height: calc(100dvh - 78px);
+  min-height: 430px;
+  padding: 18px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+[hidden] {
+  display: none !important;
+}
+#history {
+  flex: 1;
+  overflow: auto;
+  padding: 0 5px;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+#welcome {
+  text-align: center;
+  margin: auto;
+  padding: 20px 0;
+}
+#welcome i {
+  width: 58px;
+  height: 58px;
+}
+h1,
+h2 {
+  letter-spacing: -0.045em;
+  line-height: 1.13;
+  font-weight: 550;
+}
+h1 {
+  font-size: clamp(31px, 4vw, 46px);
+  margin: 30px 0 22px;
+}
+#welcome h1 {
+  margin: 18px auto;
+}
+p,
+small {
+  color: #65695f;
+}
+#welcome p {
+  max-width: 500px;
+  margin: 16px auto 25px;
+}
+.wrap {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#message {
+  padding: 10px 12px;
+  border-radius: 22px;
+  border: 1px solid #dbdcd3;
+  background: white;
+  box-shadow: 0 8px 28px #201d1409;
+}
+#message textarea {
+  flex: 1;
+  border: none;
+  resize: none;
+  padding: 8px;
+}
+#send {
+  font-size: 24px;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+}
+#status {
+  text-align: center;
+}
+.bubble {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 88%;
+  padding: 15px 18px;
+  background: white;
+  border-radius: 19px;
+  align-self: start;
+}
+.user {
+  align-self: end;
+  background: #e0e9dc;
+}
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr);
+  gap: 25px;
+  margin-bottom: 36px;
+}
+.stage,
+aside,
+dialog {
+  border-radius: 23px;
+  background: white;
+  border: 1px solid #e4e2da;
+  padding: 22px;
+}
+.stage {
+  display: grid;
+  place-items: center;
+  background: #eae9e3;
+  min-height: 320px;
+  text-align: center;
+}
+canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  border-radius: 8px;
+  min-width: 0;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-self: start;
+}
+label {
+  font-size: 14px;
+  font-weight: 600;
+}
+aside p {
+  margin: 0;
+  font-size: 14px;
+}
+select,
+textarea {
+  font-size: 16px;
+  font-weight: 400;
+}
+label select,
+textarea,
+input[type="range"] {
+  width: 100%;
+  display: block;
+  margin: 7px 0 0;
+}
+input[type="range"] {
+  accent-color: #2d4236;
+  margin-bottom: 14px;
+}
+aside .line button {
+  flex: 1;
+}
+dialog {
+  width: min(500px, 94%);
+  padding: 26px;
+}
+dialog::backdrop {
+  background: #15181177;
+}
+#model {
+  font-size: 14px;
+  max-width: 62%;
+}
+@media (max-width: 700px) {
+  header {
+    flex-wrap: wrap;
+    height: 119px;
+    gap: 5px;
+    padding: 8px 14px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+  }
+  nav button {
+    flex: 1;
+    padding: 8px 2px;
+  }
+  main {
+    padding: 0 14px;
+  }
+  .studio {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .stage {
+    min-height: 200px;
+    padding: 12px;
+  }
+  .stage canvas {
+    max-height: 42vh;
+  }
+  aside {
+    width: 100%;
+    padding: 16px;
+  }
+  #chat {
+    height: calc(
+      100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    padding: 10px 0;
+  }
+  #welcome {
+    padding: 12px 0;
+  }
+  #welcome i {
+    width: 40px;
+    height: 40px;
+  }
+  #welcome p {
+    font-size: 14px;
+    margin: 8px auto 16px;
+  }
+  .wrap {
+    gap: 6px;
+  }
+  .wrap button {
+    padding: 7px 10px;
+  }
+  h1 {
+    margin: 16px 0;
+  }
+  .bubble {
+    max-width: 94%;
+  }
+  #clear {
+    padding: 6px;
+  }
+  #message {
+    padding: 6px 10px;
+  }
+  #status {
+    font-size: 12px;
+  }
+}
+#gate {
+  width: min(420px, 92vw);
+}
+dialog input:not([type="checkbox"]) {
+  width: 100%;
+  display: block;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  margin: 6px 0 15px;
+  font-size: 16px;
+}
+dialog::backdrop {
+  background: #263d32e8;
+}
+.close {
+  float: right;
+}
+#sessions button {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+}
+#mic {
+  padding: 6px;
+  font-size: 20px;
+}
+#gateError {
+  color: #974320;
+}
+#blank i {
+  width: 58px;
+  height: 58px;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+#drawer,
+#guide {
+  max-height: 88dvh;
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  #chat > .line {
+    gap: 4px;
+  }
+  #chat > .line > * {
+    padding: 8px;
+    font-size: 13px;
+  }
+  #model {
+    max-width: 42%;
+  }
+  #status {
+    font-size: 12px;
+  }
+}

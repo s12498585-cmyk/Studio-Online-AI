@@ -1,0 +1,105 @@
+"""All neural inference happens in this process, never in the browser."""
+import base64
+import gc
+import io
+import json
+import os
+from pathlib import Path
+import re
+
+CHAT = {'small':('0.5','7ae557604adf67be50417f59c2c2f167def9a775'),
+        'large':('1.5','989aa7980e4cf806f80c7fef2b1adb7bc71aa306')}
+IMAGE_REV = 'cad0bd7495fa6c4bcca01b19a723dc91627fe84f'
+loaded = None
+engine = None
+
+
+def load(which):
+    global loaded, engine
+    if which == loaded:
+        return engine
+    loaded = engine = None
+    gc.collect()
+    import torch
+    torch.set_num_threads(max(1, min(8,int(os.getenv('STUDIO_THREADS','4')))))
+    if which=='mini':
+        from training.train import Mini
+        import numpy as np
+        code=Path(__file__).with_name('training').joinpath('weights.js').read_text()
+        data=json.loads(code.split('=',1)[1].strip().rstrip(';'))
+        model=Mini(len(data['vocab']))
+        params={k:torch.from_numpy(np.frombuffer(base64.b64decode(data['weights'][k]),dtype='<f4').copy()).reshape(t.shape)
+                for k,t in model.state_dict().items()}
+        model.load_state_dict(params)
+        engine=(data['vocab'],model.eval())
+    elif which in CHAT:
+        from transformers import AutoTokenizer, AutoModelForCausalLM
+        size,rev=CHAT[which]
+        repo=f'Qwen/Qwen2.5-{size}B-Instruct'
+        tokenizer=AutoTokenizer.from_pretrained(repo,revision=rev)
+        model=AutoModelForCausalLM.from_pretrained(repo,revision=rev,torch_dtype=torch.float32,
+              use_safetensors=True,low_cpu_mem_usage=True)
+        engine=(tokenizer,model.eval())
+    else:
+        from diffusers import StableDiffusionPipeline, StableDiffusionImg2ImgPipeline
+        pipe=StableDiffusionPipeline.from_pretrained('segmind/tiny-sd',revision=IMAGE_REV,
+               torch_dtype=torch.float32,low_cpu_mem_usage=True)
+        pipe.enable_attention_slicing()
+        engine=(pipe,StableDiffusionImg2ImgPipeline(**pipe.components))
+    loaded=which
+    return engine
+
+
+def mini(text):
+    import torch
+    from training.train import split
+    vocab,model=load('mini')
+    ids={w:i for i,w in enumerate(vocab)}
+    q=[ids.get(w,4) for w in split(text.lower().strip().rstrip('?!.,।'))]
+    fallback='I only know a few practice topics. Try “Tell me a story” or use Qwen for a broader question.'
+    if not q or len(q)>14 or q.count(4)>.35*len(q):
+        return fallback
+    context=[1]+q+[2]
+    reply=[]
+    while len(context)<56:
+        idx=int(model(torch.tensor([context]))[0,-1].argmax())
+        if idx==3:
+            return re.sub(r'\s+([,.!?।])',r'\1',' '.join(reply)) or fallback
+        if idx<5:
+            break
+        reply.append(vocab[idx])
+        context.append(idx)
+    return fallback
+
+
+def run(data):
+    import torch
+    with torch.inference_mode():
+        kind=data['kind']
+        if kind=='chat':
+            if data['model']=='mini':
+                return {'text':mini(data['prompt'])}
+            tok,model=load(data['model'])
+            turns=[{'role':'system','content':'Be concise. Reply in the language of the user. Personal preferences: '+data['memory']}]
+            turns.extend(data['history'])
+            turns.append({'role':'user','content':data['prompt']})
+            tokens=tok.apply_chat_template(turns,add_generation_prompt=True,return_tensors='pt')[:,-2048:]
+            output=model.generate(tokens,attention_mask=torch.ones_like(tokens),max_new_tokens=192,do_sample=False)
+            return {'text':tok.decode(output[0,tokens.shape[1]:],skip_special_tokens=True).strip()}
+        from PIL import Image
+        params={'prompt':data['prompt'],'num_inference_steps':18,'guidance_scale':7.0}
+        if kind=='edit':
+            raw=base64.b64decode(data['image'],validate=True)
+            with Image.open(io.BytesIO(raw),formats=['JPEG','PNG']) as pic:
+                if max(pic.size)>2048 or min(pic.size)<8:
+                    raise ValueError('Image dimensions')
+                w,h=pic.size
+                dims=tuple(max(64,round(64*n/max(w,h))*8) for n in (w,h))
+                params['image']=pic.convert('RGB').resize(dims)
+            params['strength']=.5
+        else:
+            params['width'],params['height']={'1':(512,512),'0.75':(384,512),'1.5':(576,384)}[data['ratio']]
+        result=load('image')[int(kind=='edit')](**params)
+        buf=io.BytesIO()
+        result.images[0].save(buf,format='PNG')
+        return {'image':base64.b64encode(buf.getvalue()).decode()}

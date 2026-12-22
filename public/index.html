@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f6f5f1" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Studio Online</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <strong><i></i>Studio Online</strong>
+      <nav>
+        <button class="chosen" data-tab="chat">Chat</button
+        ><button data-tab="create">Create</button
+        ><button data-tab="edit">Edit photo</button>
+      </nav>
+      <button id="about">Settings</button>
+    </header>
+    <main>
+      <section id="chat">
+        <div class="line">
+          <select id="model" aria-label="Chat model">
+            <option value="large">Qwen 1.5B</option>
+            <option value="small">Qwen 0.5B</option>
+            <option value="mini">Mini · practice</option></select
+          ><button id="past">History</button
+          ><button id="clear">New chat ＋</button>
+        </div>
+        <div id="history" aria-live="polite">
+          <div id="welcome">
+            <i></i>
+            <h1>What are you curious about?</h1>
+            <p id="hint">
+              Chat privately on your server in English, Hindi or Hinglish.
+            </p>
+            <div class="wrap" id="ideas"></div>
+          </div>
+        </div>
+        <form id="message">
+          <button type="button" id="mic" aria-label="Dictate">🎙</button
+          ><textarea
+            maxlength="1000"
+            rows="2"
+            placeholder="Ask a question…"
+            aria-label="Chat message"
+            id="question"
+            required
+          ></textarea
+          ><button id="send" aria-label="Send" class="primary">↑</button>
+        </form>
+        <small id="status">Private server · Check important replies</small>
+      </section>
+      <section id="create" hidden>
+        <h1>Create an image</h1>
+        <div class="studio">
+          <div class="stage">
+            <canvas id="art" hidden></canvas>
+            <div id="blank">
+              <i></i>
+              <h2>Imagine a scene</h2>
+              <p>Tiny-SD · Your server</p>
+            </div>
+          </div>
+          <aside>
+            <h2>Tiny-SD</h2>
+            <p>
+              Generate from an English description. No API credits required.
+            </p>
+            <label
+              >Describe the scene<textarea
+                id="scenePrompt"
+                rows="3"
+                maxlength="500"
+              >
+A tiny glass greenhouse on the moon, glowing plants, starry sky, cinematic lighting</textarea>
+            </label>
+            <label id="ratioLabel"
+              >Format<select id="ratio">
+                <option value="1">Square</option>
+                <option value="0.75">Portrait</option>
+                <option value="1.5">Landscape</option>
+              </select></label
+            >
+            <button id="generate" class="primary">Generate image</button>
+            <div class="line">
+              <button id="editArt">Edit image</button
+              ><button id="saveArt">Save PNG</button>
+            </div>
+            <small id="artStatus" role="status"></small>
+          </aside>
+        </div>
+      </section>
+      <section id="edit" hidden>
+        <h1>Edit a photo</h1>
+        <div class="studio">
+          <div class="stage">
+            <canvas id="photo" hidden></canvas>
+            <div id="empty">
+              <h2>Choose a photo to begin</h2>
+              <p>
+                AI restyling sends the selected photo to your server only after
+                confirmation.
+              </p>
+            </div>
+          </div>
+          <aside>
+            <label class="primary selectFile"
+              >Open photo<input
+                hidden
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                id="file"
+            /></label>
+            <div class="line">
+              <button id="rotate">Rotate 90°</button
+              ><button id="flip">Mirror</button>
+            </div>
+            <label
+              >Centre crop<select id="crop">
+                <option value="0">Original</option>
+                <option value="1">Square</option>
+                <option value="0.8">Portrait 4:5</option>
+                <option value="1.7777778">Wide 16:9</option>
+              </select></label
+            >
+            <div id="sliders"></div>
+            <div class="line">
+              <button id="reset">Reset</button
+              ><button id="savePhoto" class="primary">Save PNG</button>
+            </div>
+            <label
+              >AI restyle<textarea
+                id="restyle"
+                maxlength="500"
+                placeholder="Watercolour illustration, soft warm light"
+              ></textarea></label
+            ><button id="aiEdit">Restyle on server</button
+            ><button id="undo" hidden>Restore previous photo</button
+            ><small id="editStatus"
+              >Up to 2,048 pixels on the longest side.</small
+            >
+          </aside>
+        </div>
+      </section>
+    </main>
+    <dialog id="gate">
+      <h2>Studio Online</h2>
+      <p>
+        Connect to your own private server. No models are downloaded to this
+        device.
+      </p>
+      <form id="login">
+        <label id="hostBox" hidden
+          >Server HTTPS address<input
+            id="host"
+            type="url"
+            placeholder="https://studio.example.org" /></label
+        ><label
+          >Private access key<input
+            id="key"
+            type="password"
+            required
+            autocomplete="current-password" /></label
+        ><button class="primary">Connect</button>
+        <p id="gateError" role="alert"></p>
+      </form>
+    </dialog>
+    <dialog id="drawer">
+      <button class="close">Close</button>
+      <h2>Your chats</h2>
+      <p>Saved on this device only. Up to 25 chats, 40 messages each.</p>
+      <div id="sessions"></div>
+      <button id="erase">Delete saved chats</button>
+    </dialog>
+    <dialog id="guide">
+      <button class="close">Close</button>
+      <h2>Personal settings</h2>
+      <label
+        >Memory for Qwen<textarea
+          id="memory"
+          maxlength="500"
+          rows="3"
+          placeholder="For example, keep replies short and use simple English."
+        ></textarea>
+      </label>
+      <p>
+        Stored on this device. Your preferences and up to three previous
+        exchanges are sent to your private server with each Qwen message.
+      </p>
+      <label
+        >Voice language<select id="language">
+          <option value="en-IN">English (India)</option>
+          <option value="hi-IN">हिन्दी</option>
+        </select></label
+      >
+      <label><input type="checkbox" id="speak" /> Read new answers aloud</label
+      ><br /><label
+        ><input type="checkbox" id="remember" /> Save chats on this
+        device</label
+      >
+      <p>
+        Browser dictation may send speech to your browser provider. Use your
+        keyboard mic when unavailable. Saved chats and preferences are
+        unencrypted. A server lock does not erase them.
+      </p>
+      <button class="primary" id="apply">Save settings</button>
+      <button id="lock">Lock</button>
+      <p>
+        Mini is a training demo. All models can make mistakes. AI restyling can
+        change the subject.
+      </p>
+    </dialog>
+    <script src="app.js"></script>
+    <script src="images.js"></script>
+  </body>
+</html>

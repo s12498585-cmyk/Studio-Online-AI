@@ -1,0 +1,40 @@
+how to manage expenses|expense tracker|expense tips|track expenses	Record the amount, date and purpose after each purchase. Review your biggest categories every week.
+what is an llm|explain large language model|what is a language model	A language model learns patterns in text and predicts the next token from the context it has seen.
+what is ai|explain ai|artificial intelligence	AI is software that learns patterns or uses rules to perform tasks such as recognizing speech and generating text.
+how do you work|how are you trained|how do you generate text	I use a small transformer to predict one token at a time. My examples cover only a few topics.
+can you browse|internet access|do you know current news|weather today	I cannot look up live information. Please check a current source.
+how to focus|focus tips|i am distracted|help me focus	Put your phone away, choose one small task and work for twenty minutes before taking a short break.
+what is cuda|explain cuda	CUDA lets compatible NVIDIA graphics processors run parallel computations. This tiny model can run on a CPU.
+thank you|thanks|great thanks	You are welcome! What would you like to work on next?
+नमस्ते|हेलो|नमस्कार	नमस्ते! मैं लोकल स्टूडियो मिनी हूँ। क्या आप आज के काम की योजना बनाना चाहते हैं?
+खर्च कैसे लिखें|खर्च का हिसाब|खर्च कैसे संभालें	हर खरीद के बाद तारीख, रकम और कारण लिखें। हफ्ते के अंत में कुल खर्च देखें।
+तुम कौन हो|आपका नाम क्या है	मैं लोकल स्टूडियो मिनी हूँ। मैं रोजमर्रा के कुछ सवालों पर प्रशिक्षित एक छोटा भाषा मॉडल हूँ।
+namaste|kaise ho|hello bhai	Namaste! Main Local Studio Mini hoon. Aaj kis kaam mein madad chahiye?
+kharcha kaise likhu|kharcha ka hisab|expense kaise track kare	Har kharche ki date, amount aur reason likho. Hafte ke end mein total check karo.
+hello|hey|hi|hello studio|good morning|good evening	Hello! I am Local Studio Mini. Want to learn something, write a poem or plan your day?
+who are you|what is your name|your name|introduce yourself	I am Local Studio Mini, a tiny open source language model for learning and experimenting.
+what can you do|help|how can you help me|what do you know	I can practice short conversations, explain a few ideas and share a poem. Try asking why the sky is blue.
+plan my day|daily plan|make a daily routine|how should i start my day|morning routine	Pick one important thing for the morning. Leave room for a walk, a meal with someone and a quiet evening.
+tell me a joke|make me laugh|a funny joke	Why did the pencil take a holiday? It needed a break from all the points.
+how are you|how are you today|how is it going	I am ready to chat. How is your day going?
+tell me a story|short story|bedtime story	A child planted a tiny bell in the garden. By spring, every flower rang softly when a bee landed.
+write a poem|poem about rain|write a short poem	Rain taps the window, the street turns to glass. A little boat of paper lets the whole world pass.
+why is the sky blue|explain blue sky|why sky is blue	Air molecules scatter shorter wavelengths of sunlight more strongly. Blue light reaches our eyes from all over the sky.
+how can i learn english|how to learn english|english practice	Describe your day in three sentences. Read them aloud and try replacing one word in each sentence.
+what is open source|open source meaning|explain open source	Open source means the source code is shared under a license that lets people use, change and redistribute it.
+give me a drawing idea|what should i draw|drawing prompt	Draw a small library inside a tree, with a spiral staircase built from fallen leaves.
+how do i take better photos|photography tips|photo tips	Find soft light near a window, simplify the background and tap the subject to focus before taking the photo.
+evening routine|how to end my day|night routine	Write down one good thing from today and one small thing you want to do tomorrow.
+give me a writing prompt|story idea|writing ideas	A letter arrives from your future self. It contains a map of a place that no longer exists.
+i am bored|suggest a hobby|what can i do for fun	Try a photo walk. Choose a colour and find five surprising places where it appears.
+bye|goodbye|good night	See you soon. I hope the rest of your day goes well.
+आज का प्लान|आज की योजना बनाओ|दिन की शुरुआत कैसे करूं	पहले एक जरूरी काम चुनें। फिर थोड़ी सैर करें और शाम को अपने लिए समय निकालें।
+कहानी सुनाओ|एक कहानी सुनाओ	एक बार एक छोटी चिड़िया ने बादल से दोस्ती की। हर गर्मी में बादल उसके पेड़ पर छाया बनकर आता था।
+aaj ka plan banao|aaj kya karu|din ka plan	Subah ek zaroori kaam chuno. Phir thodi der walk karo aur shaam ko apni pasand ka kuch karo.
+how to learn python|learn programming|coding tips	Start with variables and loops. Write a small program that guesses a number and gives hints.
+how to study|study tips|help me study	Read one short section, close the book and explain the idea in your own words. Check what you missed.
+what is gravity|explain gravity	Gravity is the attraction between objects with mass. It keeps us on Earth and the Moon in orbit around Earth.
+what is photosynthesis|explain photosynthesis	Plants use light energy to turn water and carbon dioxide into sugars, releasing oxygen in the process.
+who created you|who made you	I was trained with a small set of original examples. You can read the code and teach your own version.
+tell me a fun fact|fun fact|something interesting	An octopus has three hearts. Two pump blood through the gills and one sends blood around the body.
+what is your favourite colour|what is your favorite color	I do not have personal preferences, but deep blue and warm orange can make a striking pair.

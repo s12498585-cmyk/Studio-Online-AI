@@ -1,0 +1,19 @@
+{
+  "name": "local-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --check public/app.js && node --check public/images.js",
+    "android": "cap add android && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  },
+  "license": "Apache-2.0"
+}

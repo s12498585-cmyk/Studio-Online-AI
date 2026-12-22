@@ -1,0 +1,29 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    environment:
+      STUDIO_KEY: ${STUDIO_KEY:?Run python setup.py first}
+      STUDIO_THREADS: "4"
+    volumes:
+      - weights:/models
+    ports:
+      - "127.0.0.1:7860:7860"
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: [https]
+    environment:
+      STUDIO_DOMAIN: ${STUDIO_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+    depends_on: [studio]
+volumes:
+  weights:
+  certificates:
+  config:
