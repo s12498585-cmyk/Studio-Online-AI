@@ -22,7 +22,12 @@ def load(which):
     gc.collect()
     import torch
     torch.set_num_threads(max(1, min(8,int(os.getenv('STUDIO_THREADS','4')))))
-    if which=='mini':
+    if which=='qwen4':
+        from llama_cpp import Llama
+        from huggingface_hub import hf_hub_download
+        path=hf_hub_download("unsloth/Qwen3-4B-Instruct-2507-GGUF", "Qwen3-4B-Instruct-2507-Q4_K_M.gguf", revision="a06e946bb6b655725eafa393f4a9745d460374c9")
+        engine=Llama(model_path=path,n_ctx=4096,n_threads=2,n_batch=256,verbose=False,chat_format="chatml")
+    elif which=='mini':
         from training.train import Mini
         import numpy as np
         code=Path(__file__).with_name('training').joinpath('weights.js').read_text()
@@ -37,7 +42,7 @@ def load(which):
         size,rev=CHAT[which]
         repo=f'Qwen/Qwen2.5-{size}B-Instruct'
         tokenizer=AutoTokenizer.from_pretrained(repo,revision=rev)
-        model=AutoModelForCausalLM.from_pretrained(repo,revision=rev,torch_dtype=torch.float32,
+        model=AutoModelForCausalLM.from_pretrained(repo,revision=rev,torch_dtype=torch.bfloat16 if which == "large" else torch.float32,
               use_safetensors=True,low_cpu_mem_usage=True)
         engine=(tokenizer,model.eval())
     else:
@@ -79,6 +84,15 @@ def run(data):
         if kind=='chat':
             if data['model']=='mini':
                 return {'text':mini(data['prompt'])}
+            if data['model']=='qwen4':
+                llm=load('qwen4')
+                turns=[dict(role='system',content='Answer in the user language. Follow all requested steps. Be concise. For image creation suggest /image plus an English description. Preferences: '+data['memory']),*data['history'],dict(role='user',content=data['prompt'])]
+                while sum(len(llm.tokenize(t['content'].encode()))+16 for t in turns)>3430:
+                    if len(turns)<=2:
+                        return {'error':'Shorten your message or preferences.'}
+                    del turns[1:3]
+                answer=llm.create_chat_completion(messages=turns,max_tokens=512,temperature=0.65,top_p=0.85)
+                return {'text':answer['choices'][0]['message']['content'].strip()}
             tok,model=load(data['model'])
             turns=[{'role':'system','content':'Be concise. Reply in the language of the user. Personal preferences: '+data['memory']}]
             turns.extend(data['history'])

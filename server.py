@@ -23,7 +23,7 @@ def valid(d):
         return False
     if d.get('kind')=='chat':
         h=d.get('history')
-        return (d.get('model') in ('mini','small','large') and isinstance(d.get('memory'),str)
+        return (d.get('model') in ('mini','small','large','qwen4') and isinstance(d.get('memory'),str)
                 and len(d['memory'])<=500 and isinstance(h,list) and len(h)<=6 and
                 all(isinstance(t,dict) and set(t)=={'role','content'} and t['role'] in ('user','assistant')
                     and isinstance(t['content'],str) and len(t['content'])<=2500 for t in h))

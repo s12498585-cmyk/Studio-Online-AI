@@ -46,7 +46,7 @@ async function api(path, data) {
     redirect: "error",
     signal: AbortSignal.timeout(45000),
   });
-  const result = await response.json();
+  let result; try { result = await response.json(); } catch { throw Error("Server returned an invalid reply (HTTP " + response.status + "). Reopen the Codespace and check private port 7860."); }
   if (!response.ok || result.error)
     throw Error(result.error || "Check server configuration.");
   return result;
@@ -62,7 +62,18 @@ async function job(data, status) {
       "s · First load may take several minutes";
     await new Promise((resolve) => setTimeout(resolve, 2000));
     if (token !== epoch) throw Error("Locked.");
-    const res = await api("result", { job });
+    let res;
+    for (let attempt = 0; ; attempt++) {
+      if (token !== epoch) throw Error("Locked.");
+      try {
+        res = await api("result", { job });
+        break;
+      } catch (e) {
+        if (attempt >= 4 || !(e instanceof TypeError || e.name === "TimeoutError" || /HTTP (404|502|503|504)/.test(e.message))) throw e;
+        status.textContent = "Reconnecting to your server…";
+        await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
+      }
+    }
     if (token !== epoch) throw Error("Locked.");
     if (!res.waiting) return res;
   }
@@ -254,6 +265,23 @@ $("message").onsubmit = async (e) => {
   bubble("user", q);
   const out = bubble("assistant", "…");
   try {
+    const match = q.match(/^(?:\/image|(?:generate|create|draw) (?:an? )?(?:picture|image)(?: of)?)\s+(.+)$/is);
+    if (match) {
+      const prompt = match[1].trim();
+      const { image } = await job({kind: "create", prompt, ratio: $("ratio").value}, $("status"));
+      const img = new Image();
+      img.alt = prompt;
+      img.src = "data:image/png;base64," + image;
+      await img.decode();
+      img.style.maxWidth = "100%";
+      const save = document.createElement("a");
+      save.href = img.src;
+      save.download = "studio.png";
+      save.textContent = "Save PNG";
+      out.replaceChildren(img, document.createElement("br"), save);
+      $("status").textContent = "Save your image before leaving this chat.";
+      return;
+    }
     const { text } = await job(
       {
         kind: "chat",
