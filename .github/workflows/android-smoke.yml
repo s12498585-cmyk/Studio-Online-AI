@@ -1,6 +1,7 @@
-name: Android 7 APK smoke test
+name: Android live test
 on:
   push:
+    paths: ['public/app.js']
     branches: [test/android-build-7]
 permissions:
   actions: read
@@ -10,11 +11,34 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: Studio-Online-Android
-          run-id: 51281037577
-          github-token: ${{ github.token }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check the public app manifest and login challenge
+        env:
+          TARGET: ${{ vars.STUDIO_ANDROID_TEST_URL }}
+        run: |
+          echo "::add-mask::$TARGET"
+          curl -sS --max-time 20 "$TARGET/manifest.webmanifest" -o info -w 'Manifest HTTP %{http_code}\n'
+          grep -q 'Studio Online' info && echo 'Studio manifest found' || echo 'No manifest'
+          curl -sS --max-time 20 "$TARGET/api/check" -d '{}' -H 'Content-Type: application/json' -o check -w 'Login HTTP %{http_code}\n'
+          grep -q 'Check your private server key' check && echo 'Challenge found' || echo 'No challenge body'
+      - name: Build candidate
+        run: |
+          npm ci
+          npm test
+          npm run android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ..
       - name: Test Studio from Android 14
         env:
           TARGET: ${{ vars.STUDIO_ANDROID_TEST_URL }}
@@ -75,16 +99,6 @@ jobs:
               time.sleep(2)
               sp.check_call('adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml > ui.xml',shell=True)
           print('Android result:',feedback)
-          import json,urllib.request,urllib.error
-          try:
-              urllib.request.urlopen(urllib.request.Request(target+'/api/check',b'{}',{'Content-Type':'application/json'}),timeout=10)
-          except urllib.error.HTTPError as e:
-              raw=e.read()
-              print('HTTPS status',e.code,'type',e.headers.get('Content-Type'),'expected body',b'Check your private server key.' in raw)
-          logs=sp.check_output(['adb','logcat','-d'],text=True,errors='replace')
-          for line in logs.splitlines():
-              if 'status' in line and '401' in line and 'Capacitor' in line:
-                  print('Android bridge status 401, key error present:', 'Check your private server key.' in line, 'data field:',re.findall(r'"data":(.{0,12})',line))
           assert any(t.startswith('Studio is reachable') for t in feedback)
           print('PASS: Android recognized live Studio without a key')
           PY
