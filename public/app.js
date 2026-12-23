@@ -34,21 +34,67 @@ function store(k, v) {
     $("status").textContent = "Could not save locally. Check browser storage.";
   }
 }
+function serverOrigin() {
+  const address = $("host").value.trim();
+  let u;
+  try { u = new URL(address); } catch {}
+  if (!u || u.protocol !== "https:" || u.username || u.password ||
+      u.pathname !== "/" || u.search || u.hash)
+    throw Error("Enter the full HTTPS server address without a path or query.");
+  return u.origin;
+}
+
+async function request(origin, path, data, key) {
+  const url = origin + "/api/" + path;
+  const headers = { "Content-Type": "application/json" };
+  if (key) headers.Authorization = "Bearer " + key;
+  const http = mobile && window.Capacitor.Plugins?.CapacitorHttp;
+  let status, result;
+  if (http?.request) {
+    // Use Android's HTTP stack. Never forward a key through a redirect.
+    try {
+      const reply = await http.request({
+        url, method: "POST", headers, data, disableRedirects: true,
+        connectTimeout: 15000, readTimeout: 45000,
+      });
+      status = reply.status;
+      result = reply.data;
+    } catch {
+      throw new TypeError("Cannot reach Studio. Check your connection and confirm the server is running.");
+    }
+  } else {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch(url, {
+        method: "POST", headers, body: JSON.stringify(data),
+        cache: "no-store", redirect: "error", signal: controller.signal,
+      });
+      status = response.status;
+      result = await response.text();
+    } catch {
+      throw new TypeError("Cannot reach Studio. Check your connection and confirm the server is running.");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  if (typeof result === "string") {
+    try { result = JSON.parse(result); } catch { result = null; }
+  }
+  if (status >= 300 && status < 400)
+    throw Error("Server redirected the request. For Codespaces, check that port 7860 is public.");
+  if (!result || typeof result !== "object" || Array.isArray(result) ||
+      (status >= 400 && typeof result.error !== "string"))
+    throw Error("No Studio response (HTTP " + status + "). Check the address and port visibility.");
+  return { status, result };
+}
+
 async function api(path, data) {
-  const response = await fetch(base + "/api/" + path, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + secret,
-    },
-    body: JSON.stringify(data),
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(45000),
-  });
-  let result; try { result = await response.json(); } catch { throw Error("Server returned an invalid reply (HTTP " + response.status + "). Reopen the Codespace and check private port 7860."); }
-  if (!response.ok || result.error)
-    throw Error(result.error || "Check server configuration.");
+  const {status, result} = await request(base, path, data, secret);
+  if (status < 200 || status >= 300 || result.error)
+    throw Error(result.error || "Studio returned HTTP " + status);
+  if (path === "check" && result.ready !== true)
+    throw Error("This address did not return a Studio login response.");
   return result;
 }
 async function job(data, status) {
@@ -106,26 +152,50 @@ function fresh() {
 }
 $("hostBox").hidden = !mobile;
 $("host").value = read("studio-url", "");
+function connecting(active) {
+  for (const field of $("login").elements) field.disabled = active;
+}
+if (mobile) {
+  $("host").required = true;
+  $("host").oninput = () => {
+    $("key").value = "";
+    $("gateError").textContent = "";
+  };
+  const test = document.createElement("button");
+  test.type = "button";
+  test.textContent = "Test server";
+  $("hostBox").after(test);
+  test.onclick = async () => {
+    connecting(true);
+    $("gateError").textContent = "Testing without your key…";
+    try {
+      const {status, result} = await request(serverOrigin(), "check", {}, "");
+      $("gateError").textContent =
+        status === 401 && result.error === "Check your private server key."
+          ? "Studio is reachable. Enter your private key and tap Connect."
+          : "Unexpected login response. Check your server address before entering a key.";
+    } catch (e) {
+      $("gateError").textContent = e.message;
+    } finally {
+      connecting(false);
+    }
+  };
+}
 $("gate").oncancel = (e) => e.preventDefault();
 $("gate").showModal();
 $("login").onsubmit = async (e) => {
   e.preventDefault();
   $("gateError").textContent = "Connecting…";
   try {
+    connecting(true);
+    if (mobile) base = serverOrigin();
+    secret = $("key").value.trim();
+    if (!secret) throw Error("Enter your private access key.");
+    await api("check", {});
     if (mobile) {
-      const u = new URL($("host").value);
-      if (
-        u.protocol !== "https:" ||
-        u.username ||
-        u.password ||
-        u.pathname !== "/"
-      )
-        throw Error("Use the HTTPS root address of your own server.");
-      base = u.origin;
+      prefix = "";
       store("studio-url", base);
     }
-    secret = $("key").value.trim();
-    await api("check", {});
     $("key").value = "";
     prefix = "studio-v2:" + base + ":";
     settings = read("prefs", {
@@ -141,7 +211,9 @@ $("login").onsubmit = async (e) => {
   } catch (e) {
     secret = "";
     $("gateError").textContent =
-      e.message + " Check your HTTPS address and connection.";
+      e.message;
+  } finally {
+    connecting(false);
   }
 };
 $("clear").onclick = fresh;
