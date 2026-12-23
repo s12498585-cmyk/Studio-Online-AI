@@ -15,9 +15,12 @@ jobs:
           name: Studio-Online-Android
           run-id: 51281037577
           github-token: ${{ github.token }}
-      - name: Start Android 34
+      - name: Test Studio from Android 14
+        env:
+          TARGET: ${{ vars.STUDIO_ANDROID_TEST_URL }}
         run: |
           set -eu
+          echo "::add-mask::$TARGET"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo setfacl -m u:"$USER":rw /dev/kvm
           sdkmanager "emulator" "system-images;android-34;google_apis;x86_64" >/dev/null
@@ -55,18 +58,25 @@ jobs:
           assert len(edits)>=2
           tap(edits[0])
           time.sleep(1)
-          sp.check_call(['adb','shell','input','text','http://example.org'])
+          import os
+          target=os.environ['TARGET']
+          assert re.fullmatch(r'https://[a-z0-9-]+-7860\.app\.github\.dev', target)
+          sp.check_call(['adb','shell','input','text',target])
           sp.check_call(['adb','shell','input','keyevent','111'])
           time.sleep(2)
           sp.check_call("adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml > ui.xml",shell=True)
+          assert any(n.get('text')==target for n in nodes()), 'URL input failed'
           tap(next(n for n in nodes() if 'test server' in (n.get('text')+n.get('content-desc')).lower()))
           time.sleep(2)
           sp.check_call('adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml > ui.xml',shell=True)
-          assert 'Enter the full HTTPS' in open('ui.xml').read()
-          print('PASS: launch, login fields, test button, HTTP rejection')
+          for _ in range(16):
+              feedback=[n.get('text','') for n in nodes() if n.get('text','').startswith(('Studio is reachable','Unexpected login','No Studio','Server redirected','Cannot reach','Enter the full'))]
+              if feedback:break
+              time.sleep(2)
+              sp.check_call('adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml > ui.xml',shell=True)
+          print('Android result:',feedback)
+          assert any(t.startswith('Studio is reachable') for t in feedback)
+          print('PASS: Android recognized live Studio without a key')
           PY
       - if: failure()
-        run: |
-          tail -30 emulator.log || true
-          "$ANDROID_HOME/platform-tools/adb" logcat -d -t 200 | grep -Ei 'Capacitor|AndroidRuntime|chromium' || true
-          cat ui.xml || true
+        run: tail -10 emulator.log || true
