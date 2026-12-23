@@ -75,6 +75,16 @@ jobs:
               time.sleep(2)
               sp.check_call('adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml > ui.xml',shell=True)
           print('Android result:',feedback)
+          import json,urllib.request,urllib.error
+          try:
+              urllib.request.urlopen(urllib.request.Request(target+'/api/check',b'{}',{'Content-Type':'application/json'}),timeout=10)
+          except urllib.error.HTTPError as e:
+              raw=e.read()
+              print('HTTPS status',e.code,'type',e.headers.get('Content-Type'),'expected body',b'Check your private server key.' in raw)
+          logs=sp.check_output(['adb','logcat','-d'],text=True,errors='replace')
+          for line in logs.splitlines():
+              if 'status' in line and '401' in line and 'Capacitor' in line:
+                  print('Android bridge status 401, key error present:', 'Check your private server key.' in line, 'data field:',re.findall(r'"data":(.{0,12})',line))
           assert any(t.startswith('Studio is reachable') for t in feedback)
           print('PASS: Android recognized live Studio without a key')
           PY
