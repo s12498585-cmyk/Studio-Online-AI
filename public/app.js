@@ -78,11 +78,15 @@ async function request(origin, path, data, key) {
       clearTimeout(timer);
     }
   }
-  if (typeof result === "string") {
-    try { result = JSON.parse(result); } catch { result = null; }
+  if (typeof result === "string" && result.trim()) {
+    try { result = JSON.parse(result); } catch { result = false; }
   }
   if (status >= 300 && status < 400)
     throw Error("Server redirected the request. For Codespaces, check that port 7860 is public.");
+  if (mobile && status === 401 && (result == null || result === "")) {
+    if (path === "check" && !key) return {status, result: {}};
+    throw Error("Access denied (HTTP 401). Check the Studio key and server access.");
+  }
   if (!result || typeof result !== "object" || Array.isArray(result) ||
       (status >= 400 && typeof result.error !== "string"))
     throw Error("No Studio response (HTTP " + status + "). Check the address and port visibility.");
@@ -152,6 +156,26 @@ function fresh() {
 }
 $("hostBox").hidden = !mobile;
 $("host").value = read("studio-url", "");
+async function studioManifest(origin) {
+  const url = origin + "/manifest.webmanifest";
+  const http = window.Capacitor?.Plugins?.CapacitorHttp;
+  try {
+    let info;
+    if (http?.request) {
+      const r = await http.request({url, method: "GET", disableRedirects: true,
+        connectTimeout: 10000, readTimeout: 15000});
+      if (r.status !== 200) return false;
+      info = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
+    } else {
+      const r = await fetch(url, {redirect: "error", credentials: "omit",
+        signal: AbortSignal.timeout(15000)});
+      if (!r.ok) return false;
+      info = await r.json();
+    }
+    return info?.name === "Studio Online" && info.short_name === "Studio" &&
+      info.start_url === "./" && info.display === "standalone";
+  } catch { return false; }
+}
 function connecting(active) {
   for (const field of $("login").elements) field.disabled = active;
 }
@@ -169,11 +193,13 @@ if (mobile) {
     connecting(true);
     $("gateError").textContent = "Testing without your key…";
     try {
-      const {status, result} = await request(serverOrigin(), "check", {}, "");
+      const origin = serverOrigin();
+      const {status, result} = await request(origin, "check", {}, "");
       $("gateError").textContent =
-        status === 401 && result.error === "Check your private server key."
+        status === 401 && (result.error === "Check your private server key." ||
+          (!result.error && await studioManifest(origin)))
           ? "Studio is reachable. Enter your private key and tap Connect."
-          : "Unexpected login response. Check your server address before entering a key.";
+          : "Unexpected login response. Verify the server address and public port before entering a key.";
     } catch (e) {
       $("gateError").textContent = e.message;
     } finally {
