@@ -1,0 +1,62 @@
+name: Android 7 APK smoke test
+on:
+  push:
+    branches: [test/android-build-7]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio-Online-Android
+          run-id: 51281037577
+          github-token: ${{ github.token }}
+      - name: Start Android 34
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          sdkmanager "emulator" "system-images;android-34;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd -n studio -k "system-images;android-34;google_apis;x86_64"
+          emulator -avd studio -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+          timeout 240 adb wait-for-device
+          for i in {1..100}; do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb install app-debug.apk
+          adb shell am start -W -n org.localstudio.online/.MainActivity
+          sleep 8
+          adb shell uiautomator dump /sdcard/ui.xml
+          adb exec-out cat /sdcard/ui.xml > ui.xml
+          python3 - <<'PY'
+          import re,subprocess as sp,xml.etree.ElementTree as ET,time
+          def nodes():
+              return list(ET.parse('ui.xml').iter('node'))
+          def tap(n):
+              a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+              sp.check_call(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)])
+          for n in nodes():print(n.get('class'),n.get('text'),n.get('content-desc'))
+          edits=[n for n in nodes() if n.get('class')=='android.widget.EditText']
+          assert len(edits)>=2
+          tap(edits[0])
+          time.sleep(1)
+          sp.check_call(['adb','shell','input','text','http://example.org'])
+          sp.check_call(['adb','shell','input','keyevent','111'])
+          time.sleep(1)
+          tap(next(n for n in nodes() if 'test server' in (n.get('text')+n.get('content-desc')).lower()))
+          time.sleep(2)
+          sp.check_call('adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml > ui.xml',shell=True)
+          assert 'Enter the full HTTPS' in open('ui.xml').read()
+          print('PASS: launch, login fields, test button, HTTP rejection')
+          PY
+      - if: failure()
+        run: |
+          tail -30 emulator.log || true
+          adb logcat -d -t 200 | grep -Ei 'Capacitor|AndroidRuntime|chromium' || true
+          cat ui.xml || true
